@@ -1,1 +1,76 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Games</title>
+<meta name="claude:search" content="A game launcher home screen with big rounded app-style icons. Add a game with an emoji icon, a name and a link, then tap its icon to play. Dark theme.">
+<style>
+:root{--bg:#0b0b10;--card:#15151d;--line:#262633;--text:#f2f2f7;--muted:#8a8a9c;--accent:#8b7bff;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(70% 40% at 50% 0%,rgba(139,123,255,.2),transparent 70%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 16px 60px}
+h1{margin:0 0 26px;text-align:center;font-size:2rem;font-weight:700;letter-spacing:-.5px}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:36px}
+input{flex:1;min-width:140px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted)}
+#icon{flex:0 0 64px;min-width:64px;text-align:center}
+.add{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:12px;padding:12px 22px;color:#fff;background:var(--accent);transition:filter .15s}
+.add:hover{filter:brightness(1.15)}
+.grid{display:grid;gap:26px 14px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.app{--h:250;display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--text);text-align:center}
+.tile{width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:700;color:#fff;
+background:linear-gradient(145deg,hsl(var(--h),85%,62%),hsl(calc(var(--h) + 45),80%,40%));box-shadow:0 8px 22px hsla(var(--h),80%,50%,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s,box-shadow .18s}
+a.app:hover .tile{transform:translateY(-5px) scale(1.06);box-shadow:0 14px 32px hsla(var(--h),85%,55%,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+a.app:active .tile{transform:scale(.96)}
+.name{font-size:.88rem;font-weight:600;word-break:break-word;max-width:100px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>My Games</h1>
+  <form id="f">
+    <input id="icon" placeholder="⚽" maxlength="4" title="Icon (emoji)">
+    <input id="title" placeholder="Game name" required maxlength="60">
+    <input id="url" type="url" placeholder="Link (https://…)">
+    <button class="add" type="submit">Add</button>
+  </form>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const KEY="game-library-v1";
+let games=[];
+try{games=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){games=[]}
+if(!Array.isArray(games))games=[];
+try{games=games.filter(g=>g.id!=='seed-el-mazazad').map(g=>g.id==='seed-best-xi'&&!g.icon?{...g,icon:'⚽'}:g);if(!localStorage.getItem('game-library-seeded-best-xi')){games.unshift({id:'seed-best-xi',icon:'⚽',title:'Best XI Auction',url:'https://claude.ai/artifact/QZUQdDJ6zCDwCRgACGmeLc'});localStorage.setItem('game-library-seeded-best-xi','1')}localStorage.setItem(KEY,JSON.stringify(games))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(games))}catch(e){}};
+const $=id=>document.getElementById(id);
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const safeUrl=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}};
+function render(){
+  const grid=$("grid");grid.textContent="";
+  if(!games.length){const e=document.createElement("div");e.className="empty";e.textContent="No games yet. Add your first one above.";grid.appendChild(e);return}
+  games.forEach(g=>{
+    const u=g.url&&safeUrl(g.url);
+    const a=document.createElement(u?"a":"div");a.className="app";
+    a.style.setProperty("--h",hue(g.title));
+    if(u){a.href=u;a.target="_blank";a.rel="noopener noreferrer"}
+    const t=document.createElement("div");t.className="tile";t.textContent=g.icon||g.title.charAt(0).toUpperCase();
+    const n=document.createElement("div");n.className="name";n.textContent=g.title;
+    a.append(t,n);grid.appendChild(a);
+  });
+}
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  const title=$("title").value.trim();if(!title)return;
+  games.unshift({id:Date.now()+Math.random(),icon:$("icon").value.trim(),title,url:$("url").value.trim()});
+  save();e.target.reset();render();
+});
+render();
+</script>
+</body>
+</html>
